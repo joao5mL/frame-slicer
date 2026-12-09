@@ -4,7 +4,267 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Frame Slicer — extrator de frames de vídeo</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <style>
+[hidden] { display: none !important; }
+
+/* Frame Slicer — tema vermelho AMOLED: preto puro, vermelho e neve discreta. */
+
+:root {
+  --bg: #000000;
+  --panel: #0d0505;
+  --panel-2: #1a0808;
+  --text: #f6eeee;
+  --muted: #c4a9a9;
+  --accent: #e01e26;
+  --accent-dark: #b30f16;
+  --gold: #ff5a4e;
+  --border: #3d1214;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(1200px 500px at 50% -10%, #e01e2622, transparent),
+    var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+#snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+header, main, footer {
+  position: relative;
+  z-index: 1;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding-top: 28px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.logo {
+  width: 48px;
+  height: 48px;
+  color: var(--gold);
+  flex: none;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  letter-spacing: 0.5px;
+}
+
+header p { margin: 4px 0 0; color: var(--muted); }
+
+.drop {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 28px 20px;
+  text-align: center;
+  background: var(--panel);
+}
+
+.drop.dragging { border-color: var(--gold); }
+
+.drop-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--gold);
+}
+
+video {
+  width: 100%;
+  max-height: 440px;
+  border-radius: var(--radius);
+  background: #000;
+  border: 1px solid var(--border);
+}
+
+.video-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 8px;
+}
+
+.progress-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+#progress-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  transition: width 0.2s ease;
+}
+
+.panel {
+  margin-top: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: end;
+}
+
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label-text {
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+select, input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.btn svg { width: 18px; height: 18px; flex: none; }
+
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent-dark);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn.primary:hover { background: var(--accent-dark); }
+
+.btn.big { padding: 13px 18px; font-size: 1.05rem; }
+
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.muted { color: var(--muted); font-size: 0.92rem; }
+
+.results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.results-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+
+
+.gallery-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 12px;
+  max-height: 520px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.gallery-hint { margin-top: 8px; }
+
+.frame {
+  margin: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.frame img { width: 100%; display: block; }
+
+.frame figcaption {
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.frame a { color: var(--gold); text-decoration: none; font-weight: 600; }
+
+footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 32px; }
+
+@media (max-width: 560px) {
+  .grid { grid-template-columns: 1fr; }
+  header { padding-top: 16px; gap: 10px; }
+  .logo { width: 38px; height: 38px; }
+  h1 { font-size: 1.35rem; }
+  header p { font-size: 0.9rem; }
+  .drop { padding: 18px 14px; }
+  .drop-icon { width: 32px; height: 32px; }
+  .panel { padding: 14px; }
+  video { max-height: 300px; }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+}
+  </style>
 </head>
 <body>
   <canvas id="snow" aria-hidden="true"></canvas>
@@ -108,11 +368,332 @@
   </main>
 
   <footer>
-    <p>Frame Slicer — feito com HTML, CSS e JavaScript puro. Nenhum vídeo é enviado para servidor algum.</p>
+    <p>Frame Slicer v5 — feito com HTML, CSS e JavaScript puro. Nenhum vídeo é enviado para servidor algum.</p>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script src="interval.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script>
+// Frame Slicer — cálculo dos instantes de extração.
+// Funciona no navegador (window.FrameSlicerInterval) e no Node (module.exports),
+// para poder ser testado sem navegador.
+
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.FrameSlicerInterval = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  const UNIT_TO_SECONDS = { minutos: 60, segundos: 1, milissegundos: 0.001 };
+
+  function intervalToSeconds(value, unit) {
+    const factor = UNIT_TO_SECONDS[unit];
+    if (factor === undefined) throw new Error('Unidade inválida: ' + unit);
+    const seconds = Number(value) * factor;
+    if (!Number.isFinite(seconds) || seconds <= 0) {
+      throw new Error('O intervalo precisa ser maior que zero.');
+    }
+    return seconds;
+  }
+
+  // Gera os instantes (em segundos) de start até end, espaçados por step.
+  // O último instante nunca passa de end; end é limitado pela duração.
+  function buildTimestamps({ duration, start = 0, end = null, step }) {
+    if (!Number.isFinite(duration) || duration <= 0) {
+      throw new Error('Duração do vídeo inválida.');
+    }
+    if (!Number.isFinite(step) || step <= 0) {
+      throw new Error('O intervalo precisa ser maior que zero.');
+    }
+    const from = Math.max(0, Number(start) || 0);
+    const to = end === null || end === undefined || end === ''
+      ? duration
+      : Math.min(duration, Number(end));
+    if (to < from) throw new Error('O fim precisa ser maior ou igual ao início.');
+
+    const stamps = [];
+    // Evita acúmulo de erro de ponto flutuante somando a partir de um índice.
+    for (let i = 0; ; i++) {
+      const t = from + i * step;
+      if (t > to + 1e-9) break;
+      stamps.push(Math.min(t, duration));
+      if (stamps.length > 100000) break; // trava de segurança
+    }
+    return stamps;
+  }
+
+  function formatTimestamp(seconds) {
+    const totalMs = Math.round(seconds * 1000);
+    const ms = totalMs % 1000;
+    const totalSec = Math.floor(totalMs / 1000);
+    const s = totalSec % 60;
+    const m = Math.floor(totalSec / 60) % 60;
+    const h = Math.floor(totalSec / 3600);
+    const pad = (n, w) => String(n).padStart(w, '0');
+    return `${pad(h, 2)}h${pad(m, 2)}m${pad(s, 2)}s${pad(ms, 3)}`;
+  }
+
+  return { UNIT_TO_SECONDS, intervalToSeconds, buildTimestamps, formatTimestamp };
+});
+
+  </script>
+  <script>
+'use strict';
+
+const { intervalToSeconds, buildTimestamps, formatTimestamp } = window.FrameSlicerInterval;
+
+const els = {
+  drop: document.getElementById('drop'),
+  file: document.getElementById('file'),
+  fileSwap: document.getElementById('file-swap'),
+  pick: document.getElementById('pick'),
+  swap: document.getElementById('swap'),
+  stage: document.getElementById('stage'),
+  player: document.getElementById('player'),
+  videoInfo: document.getElementById('video-info'),
+  progressBar: document.getElementById('progress-bar'),
+  settings: document.getElementById('settings'),
+  preset: document.getElementById('interval-preset'),
+  format: document.getElementById('format'),
+  quality: document.getElementById('quality'),
+  estimate: document.getElementById('estimate'),
+  extract: document.getElementById('extract'),
+  cancel: document.getElementById('cancel'),
+  resume: document.getElementById('resume'),
+  status: document.getElementById('status'),
+  results: document.getElementById('results'),
+  gallery: document.getElementById('gallery'),
+  downloadZip: document.getElementById('download-zip'),
+};
+
+const MAX_FRAMES = 2000;
+let videoURL = null;
+let frames = []; // { time, blob, url, name }
+let cancelled = false;
+let job = null; // { stamps, nextIndex, format, quality, ext }
+
+function currentStepSeconds() {
+  return Number(els.preset.value);
+}
+
+function currentTimestamps() {
+  return buildTimestamps({
+    duration: els.player.duration,
+    start: 0,
+    end: null,
+    step: currentStepSeconds(),
+  });
+}
+
+function updateEstimate() {
+  if (!els.player.duration) { els.estimate.textContent = ''; return; }
+  try {
+    const stamps = currentTimestamps();
+    els.estimate.textContent = stamps.length > MAX_FRAMES
+      ? `Isso geraria ${stamps.length} frames, acima do limite de ${MAX_FRAMES}. Escolha um intervalo maior.`
+      : `Serão extraídos ${stamps.length} frame(s) deste vídeo.`;
+    els.extract.disabled = stamps.length === 0 || stamps.length > MAX_FRAMES;
+  } catch (err) {
+    els.estimate.textContent = err.message;
+    els.extract.disabled = true;
+  }
+}
+
+const VIDEO_EXT = /\.(mp4|webm|mov|mkv|avi|m4v|3gp|mpeg|mpg)$/i;
+
+function loadVideo(file) {
+  if (!file) return;
+  const looksVideo = (file.type && file.type.startsWith('video/')) || VIDEO_EXT.test(file.name || '');
+  if (!looksVideo) {
+    els.drop.hidden = false;
+    els.status.textContent = 'Esse arquivo não parece ser um vídeo. Tente um MP4, WebM ou MOV.';
+    return;
+  }
+  if (videoURL) URL.revokeObjectURL(videoURL);
+  videoURL = URL.createObjectURL(file);
+  els.player.src = videoURL;
+  els.drop.hidden = true;
+  els.stage.hidden = false;
+  els.settings.hidden = false;
+  clearFrames();
+  els.videoInfo.textContent = `Carregando ${file.name}...`;
+  els.player.onloadedmetadata = () => {
+    els.videoInfo.textContent = `${file.name} • ${els.player.duration.toFixed(2)}s`;
+    els.status.textContent = 'Vídeo carregado! Ajuste as opções e toque em Continuar.';
+    updateEstimate();
+  };
+  els.player.onerror = () => {
+    els.videoInfo.textContent = '';
+    els.status.textContent = 'Seu navegador não conseguiu abrir esse vídeo (formato não suportado). Tente um MP4.';
+  };
+}
+
+function seekTo(time) {
+  return new Promise((resolve, reject) => {
+    const onSeeked = () => { cleanup(); resolve(); };
+    const onError = () => { cleanup(); reject(new Error('Falha ao buscar o instante ' + time)); };
+    const cleanup = () => {
+      els.player.removeEventListener('seeked', onSeeked);
+      els.player.removeEventListener('error', onError);
+    };
+    els.player.addEventListener('seeked', onSeeked);
+    els.player.addEventListener('error', onError);
+    els.player.currentTime = time;
+  });
+}
+
+function captureFrame(format, quality) {
+  const canvas = document.createElement('canvas');
+  canvas.width = els.player.videoWidth;
+  canvas.height = els.player.videoHeight;
+  canvas.getContext('2d').drawImage(els.player, 0, 0);
+  return new Promise((resolve) => canvas.toBlob(resolve, format, quality));
+}
+
+function clearFrames() {
+  frames.forEach((f) => URL.revokeObjectURL(f.url));
+  frames = [];
+  els.gallery.innerHTML = '';
+  els.results.hidden = true;
+  els.resume.hidden = true;
+  job = null;
+  els.progressBar.style.width = '0';
+  els.status.textContent = '';
+}
+
+async function runExtraction() {
+  cancelled = false;
+  els.extract.disabled = true;
+  els.cancel.hidden = false;
+  els.resume.hidden = true;
+  els.player.pause();
+  els.results.hidden = false;
+
+  while (job.nextIndex < job.stamps.length) {
+    if (cancelled) break;
+    const i = job.nextIndex;
+    const time = job.stamps[i];
+    await seekTo(Math.min(time, els.player.duration - 0.001));
+    const blob = await captureFrame(job.format, job.quality);
+    job.nextIndex = i + 1;
+    if (!blob) continue;
+    const name = `frame-${String(i + 1).padStart(4, '0')}-${formatTimestamp(time)}.${job.ext}`;
+    const url = URL.createObjectURL(blob);
+    frames.push({ time, blob, url, name });
+
+    const figure = document.createElement('figure');
+    figure.className = 'frame';
+    figure.innerHTML =
+      `<img src="${url}" alt="Frame em ${time.toFixed(3)}s">` +
+      `<figcaption><span>${time.toFixed(2)}s</span>` +
+      `<a href="${url}" download="${name}">baixar</a></figcaption>`;
+    els.gallery.appendChild(figure);
+    els.progressBar.style.width = Math.round((job.nextIndex / job.stamps.length) * 100) + '%';
+    els.status.textContent = `Extraindo... ${job.nextIndex} de ${job.stamps.length}`;
+  }
+
+  els.extract.disabled = false;
+  els.cancel.hidden = true;
+  if (cancelled && job.nextIndex < job.stamps.length) {
+    els.status.textContent = `Extração pausada. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`;
+    els.resume.hidden = false;
+  } else {
+    els.status.textContent = `Pronto! ${frames.length} frame(s) extraído(s).`;
+    job = null;
+  }
+}
+
+async function extract() {
+  clearFrames();
+  let stamps;
+  try {
+    stamps = currentTimestamps();
+  } catch (err) {
+    els.status.textContent = err.message;
+    return;
+  }
+  const format = els.format.value;
+  job = {
+    stamps,
+    nextIndex: 0,
+    format,
+    quality: Number(els.quality.value) || 0.85,
+    ext: format === 'image/png' ? 'png' : 'jpg',
+  };
+  await runExtraction();
+}
+
+async function downloadZip() {
+  if (typeof JSZip === 'undefined') {
+    els.status.textContent = 'A biblioteca de ZIP não carregou; baixe os frames um a um.';
+    return;
+  }
+  const zip = new JSZip();
+  frames.forEach((f) => zip.file(f.name, f.blob));
+  els.status.textContent = 'Gerando o ZIP...';
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'frames.zip';
+  a.click();
+  URL.revokeObjectURL(url);
+  els.status.textContent = 'ZIP gerado!';
+}
+
+// Neve decorativa de fundo (canvas leve, pausa quando a aba está oculta).
+(function snow() {
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let flakes = [];
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const count = Math.min(140, Math.floor(canvas.width / 10));
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: 1 + Math.random() * 2.2,
+      speed: 0.4 + Math.random() * 1.1,
+      drift: Math.random() * Math.PI * 2,
+    }));
+  }
+  function tick() {
+    if (!document.hidden) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      for (const f of flakes) {
+        f.y += f.speed;
+        f.drift += 0.01;
+        f.x += Math.sin(f.drift) * 0.4;
+        if (f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  tick();
+})();
+
+els.pick.addEventListener('click', () => els.file.click());
+els.swap.addEventListener('click', () => els.fileSwap.click());
+els.file.addEventListener('change', () => { loadVideo(els.file.files[0]); els.file.value = ''; });
+els.fileSwap.addEventListener('change', () => { loadVideo(els.fileSwap.files[0]); els.fileSwap.value = ''; });
+els.drop.addEventListener('dragover', (e) => { e.preventDefault(); els.drop.classList.add('dragging'); });
+els.drop.addEventListener('dragleave', () => els.drop.classList.remove('dragging'));
+els.drop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  els.drop.classList.remove('dragging');
+  loadVideo(e.dataTransfer.files[0]);
+});
+els.preset.addEventListener('input', updateEstimate);
+els.extract.addEventListener('click', extract);
+els.cancel.addEventListener('click', () => { cancelled = true; });
+els.resume.addEventListener('click', () => { if (job) runExtraction(); });
+els.downloadZip.addEventListener('click', downloadZip);
+
+  </script>
 </body>
 </html>

@@ -32,7 +32,7 @@ Os arquivos são nomeados com o instante do frame, por exemplo `frame-0007-00h01
 
 | Arquivo | O que faz |
 | --- | --- |
-| `index.html` | A página do extrator |
+| `index.html` | A página do extrator (arquivo único: visual e lógica embutidos, para nunca misturar versões em cache) |
 | `style.css` | O visual da página (tema vermelho AMOLED) |
 | `app.js` | A lógica da interface e da extração (seek + canvas) |
 | `interval.js` | O cálculo dos instantes de extração (testável) |
