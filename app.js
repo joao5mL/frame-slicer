@@ -179,11 +179,12 @@ async function runExtraction() {
     if (els.player.videoWidth && els.player.videoHeight) {
       img.style.aspectRatio = `${els.player.videoWidth} / ${els.player.videoHeight}`;
     }
-    img.addEventListener('load', () => { if (followBottom) box.scrollTop = box.scrollHeight; });
+    img.addEventListener('load', () => { fitGalleryBox(); if (followBottom) box.scrollTop = box.scrollHeight; });
     const caption = document.createElement('figcaption');
     caption.innerHTML = `<span>${time.toFixed(2)}s</span><a href="${url}" download="${name}">baixar</a>`;
     figure.append(img, caption);
     els.gallery.appendChild(figure);
+    fitGalleryBox();
     if (followBottom) box.scrollTop = box.scrollHeight;
     els.progressBar.style.width = Math.round((job.nextIndex / job.stamps.length) * 100) + '%';
     els.status.textContent = `Extraindo... ${job.nextIndex} de ${job.stamps.length}`;
@@ -290,6 +291,16 @@ els.drop.addEventListener('drop', (e) => {
 els.preset.addEventListener('input', updateEstimate);
 els.extract.addEventListener('click', extract);
 els.cancel.addEventListener('click', () => pauseExtraction(false));
+
+// O quadro mostra exatamente 3 linhas de frames.
+function fitGalleryBox() {
+  const first = els.gallery.querySelector('.frame');
+  if (!first) return;
+  const gap = 12;
+  const boxPadding = 24; // 12px em cima + 12px embaixo
+  els.galleryBox.style.maxHeight = `${3 * first.offsetHeight + 2 * gap + boxPadding}px`;
+}
+window.addEventListener('resize', fitGalleryBox);
 
 // Acompanha o fim do quadro só enquanto a pessoa está no fim dele.
 els.galleryBox.addEventListener('scroll', () => {
