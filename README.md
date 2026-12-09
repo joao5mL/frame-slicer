@@ -37,14 +37,14 @@ Os arquivos são nomeados com o instante do frame, por exemplo `frame-0007-00h01
 | `style.css` | O visual da página (tema vermelho AMOLED) |
 | `app.js` | A lógica da interface e da extração (seek + canvas) |
 | `interval.js` | O cálculo dos instantes de extração (testável) |
-| `testes/` | Testes do cálculo de intervalos |
+| `tests/` | Testes do cálculo de intervalos |
 
 ## Testes
 
 Requer Node.js 18 ou mais novo:
 
 ```bash
-node --test testes/*.test.js
+node --test tests/*.test.js
 ```
 
 ## Limitações
