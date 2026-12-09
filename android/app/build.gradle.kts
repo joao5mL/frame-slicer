@@ -11,10 +11,15 @@ android {
         applicationId = "com.joao5ml.frameslicer"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
+    applicationVariants.all {
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName = "frame-slicer.apk"
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false

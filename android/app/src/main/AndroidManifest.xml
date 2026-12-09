@@ -5,7 +5,8 @@
 
     <application
         android:label="Frame Slicer"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/Theme.FrameSlicer"
         android:usesCleartextTraffic="false">
         <activity
