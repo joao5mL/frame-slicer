@@ -292,13 +292,14 @@ els.preset.addEventListener('input', updateEstimate);
 els.extract.addEventListener('click', extract);
 els.cancel.addEventListener('click', () => pauseExtraction(false));
 
-// O quadro mostra exatamente 3 linhas de frames.
+// O quadro mostra exatamente 2 linhas de frames, para não tomar a tela
+// inteira e deixar a página fácil de rolar.
 function fitGalleryBox() {
   const first = els.gallery.querySelector('.frame');
   if (!first) return;
   const gap = 12;
   const boxPadding = 24; // 12px em cima + 12px embaixo
-  els.galleryBox.style.maxHeight = `${3 * first.offsetHeight + 2 * gap + boxPadding}px`;
+  els.galleryBox.style.maxHeight = `${2 * first.offsetHeight + gap + boxPadding}px`;
 }
 window.addEventListener('resize', fitGalleryBox);
 
