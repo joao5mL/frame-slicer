@@ -7,6 +7,8 @@ const els = {
   drop: document.getElementById('drop'),
   file: document.getElementById('file'),
   fileSwap: document.getElementById('file-swap'),
+  pick: document.getElementById('pick'),
+  swap: document.getElementById('swap'),
   stage: document.getElementById('stage'),
   player: document.getElementById('player'),
   videoInfo: document.getElementById('video-info'),
@@ -68,9 +70,14 @@ function updateEstimate() {
   }
 }
 
+const VIDEO_EXT = /\.(mp4|webm|mov|mkv|avi|m4v|3gp|mpeg|mpg)$/i;
+
 function loadVideo(file) {
-  if (!file || !file.type.startsWith('video/')) {
-    els.status.textContent = 'Escolha um arquivo de vídeo válido.';
+  if (!file) return;
+  const looksVideo = (file.type && file.type.startsWith('video/')) || VIDEO_EXT.test(file.name || '');
+  if (!looksVideo) {
+    els.drop.hidden = false;
+    els.status.textContent = 'Esse arquivo não parece ser um vídeo. Tente um MP4, WebM ou MOV.';
     return;
   }
   if (videoURL) URL.revokeObjectURL(videoURL);
@@ -80,9 +87,15 @@ function loadVideo(file) {
   els.stage.hidden = false;
   els.settings.hidden = false;
   clearFrames();
+  els.videoInfo.textContent = `Carregando ${file.name}...`;
   els.player.onloadedmetadata = () => {
     els.videoInfo.textContent = `${file.name} • ${els.player.duration.toFixed(2)}s`;
+    els.status.textContent = 'Vídeo carregado! Ajuste as opções e toque em Continuar.';
     updateEstimate();
+  };
+  els.player.onerror = () => {
+    els.videoInfo.textContent = '';
+    els.status.textContent = 'Seu navegador não conseguiu abrir esse vídeo (formato não suportado). Tente um MP4.';
   };
 }
 
@@ -262,8 +275,10 @@ async function exportGif() {
   tick();
 })();
 
-els.file.addEventListener('change', () => loadVideo(els.file.files[0]));
-els.fileSwap.addEventListener('change', () => loadVideo(els.fileSwap.files[0]));
+els.pick.addEventListener('click', () => els.file.click());
+els.swap.addEventListener('click', () => els.fileSwap.click());
+els.file.addEventListener('change', () => { loadVideo(els.file.files[0]); els.file.value = ''; });
+els.fileSwap.addEventListener('change', () => { loadVideo(els.fileSwap.files[0]); els.fileSwap.value = ''; });
 els.drop.addEventListener('dragover', (e) => { e.preventDefault(); els.drop.classList.add('dragging'); });
 els.drop.addEventListener('dragleave', () => els.drop.classList.remove('dragging'));
 els.drop.addEventListener('drop', (e) => {

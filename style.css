@@ -48,9 +48,17 @@ header {
   padding-top: 28px;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
 .logo {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   color: var(--gold);
   flex: none;
 }
@@ -74,8 +82,8 @@ header p { margin: 4px 0 0; color: var(--muted); }
 .drop.dragging { border-color: var(--gold); }
 
 .drop-icon {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   color: var(--gold);
 }
 
@@ -238,5 +246,13 @@ footer { color: var(--muted); font-size: 0.85rem; padding-bottom: 32px; }
 
 @media (max-width: 560px) {
   .grid { grid-template-columns: 1fr; }
-  h1 { font-size: 1.5rem; }
+  header { padding-top: 16px; gap: 10px; }
+  .logo { width: 38px; height: 38px; }
+  h1 { font-size: 1.35rem; }
+  header p { font-size: 0.9rem; }
+  .drop { padding: 18px 14px; }
+  .drop-icon { width: 32px; height: 32px; }
+  .panel { padding: 14px; }
+  video { max-height: 300px; }
+  .gallery { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
