@@ -1,7 +1,6 @@
 'use strict';
 
 const { intervalToSeconds, buildTimestamps, formatTimestamp } = window.FrameSlicerInterval;
-const { fitSize, fpsToDelayMs, encodeGif, MAX_GIF_FRAMES } = window.FrameSlicerGif;
 
 const els = {
   drop: document.getElementById('drop'),
@@ -15,34 +14,25 @@ const els = {
   progressBar: document.getElementById('progress-bar'),
   settings: document.getElementById('settings'),
   preset: document.getElementById('interval-preset'),
-  customBox: document.getElementById('custom-interval'),
-  intervalValue: document.getElementById('interval-value'),
-  intervalUnit: document.getElementById('interval-unit'),
   format: document.getElementById('format'),
   quality: document.getElementById('quality'),
   estimate: document.getElementById('estimate'),
   extract: document.getElementById('extract'),
   cancel: document.getElementById('cancel'),
+  resume: document.getElementById('resume'),
   status: document.getElementById('status'),
   results: document.getElementById('results'),
   gallery: document.getElementById('gallery'),
   downloadZip: document.getElementById('download-zip'),
-  exportGif: document.getElementById('export-gif'),
-  gifPreview: document.getElementById('gif-preview'),
-  gifImg: document.getElementById('gif-img'),
-  gifDownload: document.getElementById('gif-download'),
 };
 
 const MAX_FRAMES = 2000;
 let videoURL = null;
 let frames = []; // { time, blob, url, name }
 let cancelled = false;
-let gifURL = null;
+let job = null; // { stamps, nextIndex, format, quality, ext }
 
 function currentStepSeconds() {
-  if (els.preset.value === 'custom') {
-    return intervalToSeconds(els.intervalValue.value, els.intervalUnit.value);
-  }
   return Number(els.preset.value);
 }
 
@@ -56,7 +46,6 @@ function currentTimestamps() {
 }
 
 function updateEstimate() {
-  els.customBox.hidden = els.preset.value !== 'custom';
   if (!els.player.duration) { els.estimate.textContent = ''; return; }
   try {
     const stamps = currentTimestamps();
@@ -126,41 +115,29 @@ function clearFrames() {
   frames = [];
   els.gallery.innerHTML = '';
   els.results.hidden = true;
-  els.gifPreview.hidden = true;
-  if (gifURL) { URL.revokeObjectURL(gifURL); gifURL = null; }
+  els.resume.hidden = true;
+  job = null;
   els.progressBar.style.width = '0';
   els.status.textContent = '';
 }
 
-async function extract() {
-  clearFrames();
+async function runExtraction() {
   cancelled = false;
   els.extract.disabled = true;
   els.cancel.hidden = false;
-
-  let stamps;
-  try {
-    stamps = currentTimestamps();
-  } catch (err) {
-    els.status.textContent = err.message;
-    els.extract.disabled = false;
-    els.cancel.hidden = true;
-    return;
-  }
-
-  const format = els.format.value;
-  const quality = Number(els.quality.value) || 0.85;
-  const ext = format === 'image/png' ? 'png' : 'jpg';
+  els.resume.hidden = true;
   els.player.pause();
   els.results.hidden = false;
 
-  for (let i = 0; i < stamps.length; i++) {
+  while (job.nextIndex < job.stamps.length) {
     if (cancelled) break;
-    const time = stamps[i];
+    const i = job.nextIndex;
+    const time = job.stamps[i];
     await seekTo(Math.min(time, els.player.duration - 0.001));
-    const blob = await captureFrame(format, quality);
+    const blob = await captureFrame(job.format, job.quality);
+    job.nextIndex = i + 1;
     if (!blob) continue;
-    const name = `frame-${String(i + 1).padStart(4, '0')}-${formatTimestamp(time)}.${ext}`;
+    const name = `frame-${String(i + 1).padStart(4, '0')}-${formatTimestamp(time)}.${job.ext}`;
     const url = URL.createObjectURL(blob);
     frames.push({ time, blob, url, name });
 
@@ -171,15 +148,39 @@ async function extract() {
       `<figcaption><span>${time.toFixed(2)}s</span>` +
       `<a href="${url}" download="${name}">baixar</a></figcaption>`;
     els.gallery.appendChild(figure);
-    els.progressBar.style.width = Math.round(((i + 1) / stamps.length) * 100) + '%';
-    els.status.textContent = `Extraindo... ${i + 1} de ${stamps.length}`;
+    els.progressBar.style.width = Math.round((job.nextIndex / job.stamps.length) * 100) + '%';
+    els.status.textContent = `Extraindo... ${job.nextIndex} de ${job.stamps.length}`;
   }
 
-  els.status.textContent = cancelled
-    ? `Extração cancelada. ${frames.length} frame(s) pronto(s).`
-    : `Pronto! ${frames.length} frame(s) extraído(s).`;
   els.extract.disabled = false;
   els.cancel.hidden = true;
+  if (cancelled && job.nextIndex < job.stamps.length) {
+    els.status.textContent = `Extração pausada. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`;
+    els.resume.hidden = false;
+  } else {
+    els.status.textContent = `Pronto! ${frames.length} frame(s) extraído(s).`;
+    job = null;
+  }
+}
+
+async function extract() {
+  clearFrames();
+  let stamps;
+  try {
+    stamps = currentTimestamps();
+  } catch (err) {
+    els.status.textContent = err.message;
+    return;
+  }
+  const format = els.format.value;
+  job = {
+    stamps,
+    nextIndex: 0,
+    format,
+    quality: Number(els.quality.value) || 0.85,
+    ext: format === 'image/png' ? 'png' : 'jpg',
+  };
+  await runExtraction();
 }
 
 async function downloadZip() {
@@ -198,43 +199,6 @@ async function downloadZip() {
   a.click();
   URL.revokeObjectURL(url);
   els.status.textContent = 'ZIP gerado!';
-}
-
-async function exportGif() {
-  if (frames.length === 0) return;
-  els.exportGif.disabled = true;
-  els.status.textContent = 'Gerando o GIF animado...';
-  try {
-    const step = currentStepSeconds();
-    const chosen = frames.slice(0, MAX_GIF_FRAMES);
-    const size = fitSize(els.player.videoWidth, els.player.videoHeight, 480);
-    const canvas = document.createElement('canvas');
-    canvas.width = size.width;
-    canvas.height = size.height;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const gifFrames = [];
-    for (const frame of chosen) {
-      const bitmap = await createImageBitmap(frame.blob);
-      ctx.drawImage(bitmap, 0, 0, size.width, size.height);
-      gifFrames.push(ctx.getImageData(0, 0, size.width, size.height).data);
-      bitmap.close();
-    }
-    const bytes = encodeGif({
-      width: size.width,
-      height: size.height,
-      frames: gifFrames,
-      delayMs: fpsToDelayMs(Math.min(30, Math.max(1, Math.round(1 / step)))),
-    });
-    if (gifURL) URL.revokeObjectURL(gifURL);
-    gifURL = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
-    els.gifImg.src = gifURL;
-    els.gifDownload.href = gifURL;
-    els.gifPreview.hidden = false;
-    els.status.textContent = `GIF pronto com ${chosen.length} frame(s)!`;
-  } catch (err) {
-    els.status.textContent = 'Não consegui gerar o GIF: ' + err.message;
-  }
-  els.exportGif.disabled = false;
 }
 
 // Neve decorativa de fundo (canvas leve, pausa quando a aba está oculta).
@@ -286,9 +250,8 @@ els.drop.addEventListener('drop', (e) => {
   els.drop.classList.remove('dragging');
   loadVideo(e.dataTransfer.files[0]);
 });
-[els.preset, els.intervalValue, els.intervalUnit].forEach((el) =>
-  el.addEventListener('input', updateEstimate));
+els.preset.addEventListener('input', updateEstimate);
 els.extract.addEventListener('click', extract);
 els.cancel.addEventListener('click', () => { cancelled = true; });
+els.resume.addEventListener('click', () => { if (job) runExtraction(); });
 els.downloadZip.addEventListener('click', downloadZip);
-els.exportGif.addEventListener('click', exportGif);

@@ -1,15 +1,15 @@
-/* Frame Slicer — tema de Natal: verde pinheiro, vermelho, dourado e neve. */
+/* Frame Slicer — tema vermelho AMOLED: preto puro, vermelho e neve discreta. */
 
 :root {
-  --bg: #071a12;
-  --panel: #0d2b1d;
-  --panel-2: #123524;
-  --text: #f4f1e6;
-  --muted: #b9c4ae;
-  --accent: #c1272d;
-  --accent-dark: #9c1f24;
-  --gold: #e8b64c;
-  --border: #1f4a33;
+  --bg: #000000;
+  --panel: #0d0505;
+  --panel-2: #1a0808;
+  --text: #f6eeee;
+  --muted: #c4a9a9;
+  --accent: #e01e26;
+  --accent-dark: #b30f16;
+  --gold: #ff5a4e;
+  --border: #3d1214;
   --radius: 14px;
 }
 
@@ -19,7 +19,7 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background:
-    radial-gradient(1200px 500px at 50% -10%, #14532d55, transparent),
+    radial-gradient(1200px 500px at 50% -10%, #e01e2622, transparent),
     var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -132,7 +132,6 @@ video {
   align-items: end;
 }
 
-.grid.custom { margin-top: 14px; }
 
 label {
   display: flex;
@@ -200,26 +199,26 @@ select, input {
 
 .results-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
-#gif-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin: 16px 0;
-}
 
-#gif-preview img {
-  max-width: min(420px, 100%);
+
+.gallery-box {
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  border: 1px solid var(--gold);
+  background: var(--panel);
+  padding: 12px;
+  max-height: 520px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 12px;
-  margin-top: 14px;
 }
+
+.gallery-hint { margin-top: 8px; }
 
 .frame {
   margin: 0;
