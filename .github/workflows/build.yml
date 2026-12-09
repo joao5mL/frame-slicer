@@ -7,7 +7,7 @@ on:
     paths:
       - "android/**"
       - "index.html"
-      - ".github/workflows/build-apk.yml"
+      - ".github/workflows/build.yml"
 
 jobs:
   build:
@@ -17,7 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Copiar a página para dentro do app
-                run: mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
+        run: mkdir -p android/app/src/main/assets && cp index.html android/app/src/main/assets/index.html
 
       - name: Preparar o Java 17
         uses: actions/setup-java@v4
