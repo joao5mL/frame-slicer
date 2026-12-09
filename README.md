@@ -52,6 +52,12 @@ node --test tests/*.test.js
 - A precisão do instante depende do navegador e do vídeo: navegadores buscam o frame mais próximo do tempo pedido, então intervalos de poucos milissegundos podem repetir o mesmo frame em vídeos com taxa de quadros baixa.
 - Formatos de vídeo suportados são os que o seu navegador consegue reproduzir (geralmente MP4/WebM).
 
+## Aplicativo Android (APK)
+
+O repositório tem um app Android simples (pasta `android/`) que abre o Frame Slicer em tela cheia, com seletor de vídeo e downloads salvos na pasta Downloads do aparelho.
+
+O APK é compilado automaticamente pelo GitHub Actions: abra a aba **Actions** do repositório, escolha a execução mais recente de **Gerar APK** e baixe o artefato **frame-slicer-apk**. Depois é só instalar o `app-debug.apk` no celular.
+
 ## Licença
 
 MIT — use, copie e modifique à vontade.
