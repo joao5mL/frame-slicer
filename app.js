@@ -23,6 +23,7 @@ const els = {
   status: document.getElementById('status'),
   results: document.getElementById('results'),
   gallery: document.getElementById('gallery'),
+  galleryBox: document.querySelector('.gallery-box'),
   downloadZip: document.getElementById('download-zip'),
 };
 
@@ -30,6 +31,7 @@ const MAX_FRAMES = 2000;
 let videoURL = null;
 let frames = []; // { time, blob, url, name }
 let cancelled = false;
+let pausedByVisibility = false;
 let job = null; // { stamps, nextIndex, format, quality, ext }
 
 function currentStepSeconds() {
@@ -123,6 +125,7 @@ function clearFrames() {
 
 async function runExtraction() {
   cancelled = false;
+  pausedByVisibility = false;
   els.extract.disabled = true;
   els.cancel.hidden = false;
   els.resume.hidden = true;
@@ -141,6 +144,8 @@ async function runExtraction() {
     const url = URL.createObjectURL(blob);
     frames.push({ time, blob, url, name });
 
+    const box = els.galleryBox;
+    const stickToBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
     const figure = document.createElement('figure');
     figure.className = 'frame';
     figure.innerHTML =
@@ -148,6 +153,7 @@ async function runExtraction() {
       `<figcaption><span>${time.toFixed(2)}s</span>` +
       `<a href="${url}" download="${name}">baixar</a></figcaption>`;
     els.gallery.appendChild(figure);
+    if (stickToBottom) box.scrollTop = box.scrollHeight;
     els.progressBar.style.width = Math.round((job.nextIndex / job.stamps.length) * 100) + '%';
     els.status.textContent = `Extraindo... ${job.nextIndex} de ${job.stamps.length}`;
   }
@@ -155,7 +161,9 @@ async function runExtraction() {
   els.extract.disabled = false;
   els.cancel.hidden = true;
   if (cancelled && job.nextIndex < job.stamps.length) {
-    els.status.textContent = `Extração pausada. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`;
+    els.status.textContent = pausedByVisibility
+      ? `Pausado porque você saiu da página. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`
+      : `Extração pausada. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`;
     els.resume.hidden = false;
   } else {
     els.status.textContent = `Pronto! ${frames.length} frame(s) extraído(s).`;
@@ -253,5 +261,14 @@ els.drop.addEventListener('drop', (e) => {
 els.preset.addEventListener('input', updateEstimate);
 els.extract.addEventListener('click', extract);
 els.cancel.addEventListener('click', () => { cancelled = true; });
+
+// Se a pessoa sair da página (trocar de app/aba), pausa a extração
+// em vez de deixar o navegador congelar o processo no meio.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && job && !cancelled) {
+    pausedByVisibility = true;
+    cancelled = true;
+  }
+});
 els.resume.addEventListener('click', () => { if (job) runExtraction(); });
 els.downloadZip.addEventListener('click', downloadZip);

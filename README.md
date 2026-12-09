@@ -25,7 +25,8 @@ Os arquivos são nomeados com o instante do frame, por exemplo `frame-0007-00h01
 - Estimativa de quantos frames serão gerados antes de extrair.
 - Limite de segurança de 2.000 frames por extração, com pausar e continuar de onde parou.
 - Download individual ou em ZIP.
-- Galeria de frames dentro de um quadro rolável, para a página não crescer sem fim.
+- Galeria de frames dentro de um quadro rolável, para a página não crescer sem fim. Se você estiver no fim do quadro durante a extração, ele acompanha os frames novos sozinho.
+- Se você sair da página no meio da extração, ela pausa automaticamente e continua de onde parou quando você voltar.
 - Tema vermelho AMOLED (preto puro) com neve discreta de fundo.
 
 ## Estrutura do projeto
