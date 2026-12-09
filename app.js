@@ -32,6 +32,8 @@ let videoURL = null;
 let frames = []; // { time, blob, url, name }
 let cancelled = false;
 let pausedByVisibility = false;
+let running = false;
+let followBottom = true;
 let job = null; // { stamps, nextIndex, format, quality, ext }
 
 function currentStepSeconds() {
@@ -91,25 +93,27 @@ function loadVideo(file) {
 }
 
 function seekTo(time) {
-  return new Promise((resolve, reject) => {
-    const onSeeked = () => { cleanup(); resolve(); };
-    const onError = () => { cleanup(); reject(new Error('Falha ao buscar o instante ' + time)); };
-    const cleanup = () => {
-      els.player.removeEventListener('seeked', onSeeked);
-      els.player.removeEventListener('error', onError);
-    };
-    els.player.addEventListener('seeked', onSeeked);
-    els.player.addEventListener('error', onError);
+  return new Promise((resolve) => {
+    if (Math.abs(els.player.currentTime - time) < 0.01) { resolve(); return; }
+    let done = false;
+    const finish = () => { if (!done) { done = true; els.player.removeEventListener('seeked', finish); resolve(); } };
+    els.player.addEventListener('seeked', finish);
     els.player.currentTime = time;
+    setTimeout(finish, 4000); // se o navegador segurar o seek, segue sem travar
   });
 }
 
 function captureFrame(format, quality) {
-  const canvas = document.createElement('canvas');
-  canvas.width = els.player.videoWidth;
-  canvas.height = els.player.videoHeight;
-  canvas.getContext('2d').drawImage(els.player, 0, 0);
-  return new Promise((resolve) => canvas.toBlob(resolve, format, quality));
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (blob) => { if (!done) { done = true; resolve(blob); } };
+    setTimeout(() => finish(null), 4000);
+    const canvas = document.createElement('canvas');
+    canvas.width = els.player.videoWidth;
+    canvas.height = els.player.videoHeight;
+    canvas.getContext('2d').drawImage(els.player, 0, 0);
+    canvas.toBlob(finish, format, quality);
+  });
 }
 
 function clearFrames() {
@@ -123,7 +127,27 @@ function clearFrames() {
   els.status.textContent = '';
 }
 
+function showPausedUI() {
+  els.extract.disabled = false;
+  els.cancel.hidden = true;
+  if (job && job.nextIndex < job.stamps.length) {
+    els.status.textContent = pausedByVisibility
+      ? `Pausado porque você saiu da página. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`
+      : `Extração pausada. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`;
+    els.resume.hidden = false;
+  }
+}
+
+function pauseExtraction(byVisibility) {
+  if (!job) return;
+  pausedByVisibility = byVisibility;
+  cancelled = true;
+  showPausedUI();
+}
+
 async function runExtraction() {
+  if (running) return;
+  running = true;
   cancelled = false;
   pausedByVisibility = false;
   els.extract.disabled = true;
@@ -137,7 +161,9 @@ async function runExtraction() {
     const i = job.nextIndex;
     const time = job.stamps[i];
     await seekTo(Math.min(time, els.player.duration - 0.001));
+    if (cancelled) break;
     const blob = await captureFrame(job.format, job.quality);
+    if (cancelled) break;
     job.nextIndex = i + 1;
     if (!blob) continue;
     const name = `frame-${String(i + 1).padStart(4, '0')}-${formatTimestamp(time)}.${job.ext}`;
@@ -145,27 +171,30 @@ async function runExtraction() {
     frames.push({ time, blob, url, name });
 
     const box = els.galleryBox;
-    const stickToBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
     const figure = document.createElement('figure');
     figure.className = 'frame';
-    figure.innerHTML =
-      `<img src="${url}" alt="Frame em ${time.toFixed(3)}s">` +
-      `<figcaption><span>${time.toFixed(2)}s</span>` +
-      `<a href="${url}" download="${name}">baixar</a></figcaption>`;
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = `Frame em ${time.toFixed(3)}s`;
+    if (els.player.videoWidth && els.player.videoHeight) {
+      img.style.aspectRatio = `${els.player.videoWidth} / ${els.player.videoHeight}`;
+    }
+    img.addEventListener('load', () => { if (followBottom) box.scrollTop = box.scrollHeight; });
+    const caption = document.createElement('figcaption');
+    caption.innerHTML = `<span>${time.toFixed(2)}s</span><a href="${url}" download="${name}">baixar</a>`;
+    figure.append(img, caption);
     els.gallery.appendChild(figure);
-    if (stickToBottom) box.scrollTop = box.scrollHeight;
+    if (followBottom) box.scrollTop = box.scrollHeight;
     els.progressBar.style.width = Math.round((job.nextIndex / job.stamps.length) * 100) + '%';
     els.status.textContent = `Extraindo... ${job.nextIndex} de ${job.stamps.length}`;
   }
 
-  els.extract.disabled = false;
-  els.cancel.hidden = true;
-  if (cancelled && job.nextIndex < job.stamps.length) {
-    els.status.textContent = pausedByVisibility
-      ? `Pausado porque você saiu da página. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`
-      : `Extração pausada. ${frames.length} frame(s) pronto(s) — toque em Continuar extração para seguir de onde parou.`;
-    els.resume.hidden = false;
+  running = false;
+  if (cancelled && job && job.nextIndex < job.stamps.length) {
+    showPausedUI();
   } else {
+    els.extract.disabled = false;
+    els.cancel.hidden = true;
     els.status.textContent = `Pronto! ${frames.length} frame(s) extraído(s).`;
     job = null;
   }
@@ -260,15 +289,19 @@ els.drop.addEventListener('drop', (e) => {
 });
 els.preset.addEventListener('input', updateEstimate);
 els.extract.addEventListener('click', extract);
-els.cancel.addEventListener('click', () => { cancelled = true; });
+els.cancel.addEventListener('click', () => pauseExtraction(false));
+
+// Acompanha o fim do quadro só enquanto a pessoa está no fim dele.
+els.galleryBox.addEventListener('scroll', () => {
+  const box = els.galleryBox;
+  followBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+});
 
 // Se a pessoa sair da página (trocar de app/aba), pausa a extração
-// em vez de deixar o navegador congelar o processo no meio.
+// na hora, em vez de deixar o navegador congelar o processo no meio.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && job && !cancelled) {
-    pausedByVisibility = true;
-    cancelled = true;
-  }
+  if (document.hidden) pauseExtraction(true);
 });
+window.addEventListener('pagehide', () => pauseExtraction(true));
 els.resume.addEventListener('click', () => { if (job) runExtraction(); });
 els.downloadZip.addEventListener('click', downloadZip);
